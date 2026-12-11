@@ -4,7 +4,7 @@ const router  = express.Router();
 const multer  = require('multer');
 const path    = require('path');
 const { v4: uuidv4 } = require('uuid');
-const fs      = require('fs');
+const { saveFile, readFile, streamFile, deleteFile } = require('../services/fileStore');
 
 const Document         = require('../models/Document');
 const SignatureRequest  = require('../models/SignatureRequest');
@@ -12,21 +12,13 @@ const User             = require('../models/User');
 const AuditLog         = require('../models/AuditLog');
 
 const { protect, getClientInfo }          = require('../middleware/auth');
-const { hashFile, extendChain }           = require('../services/hashService');
+const { hashBuffer, extendChain }          = require('../services/hashService');
 const { generateDocumentQR }              = require('../services/qrService');
 const { addBlock, initChain }             = require('../services/blockchainService');
 
-// ── Multer storage ────────────────────────────────────────
-const uploadDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: uploadDir,
-  filename:    (_, file, cb) => cb(null, `${uuidv4()}${path.extname(file.originalname)}`),
-});
-
+// ── Multer storage (in memory; saved to GridFS after hashing) ──
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits:     { fileSize: 20 * 1024 * 1024 },
   fileFilter: (_, file, cb) => {
     if (file.mimetype === 'application/pdf') return cb(null, true);
@@ -36,6 +28,7 @@ const upload = multer({
 
 // ── POST /upload ──────────────────────────────────────────
 router.post('/upload', protect, upload.single('document'), async (req, res) => {
+  let fileId = null;
   try {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
@@ -43,7 +36,10 @@ router.post('/upload', protect, upload.single('document'), async (req, res) => {
     const parsedSignerIds = JSON.parse(signerIds || '[]');
 
     // Compute SHA-256 of raw file
-    const fileHash = await hashFile(req.file.path);
+    const fileHash = hashBuffer(req.file.buffer);
+
+    // Store the PDF in GridFS (MongoDB Atlas)
+    fileId = await saveFile(req.file.buffer, req.file.originalname, req.file.mimetype);
 
     // Build initial hash chain entry
     const hashChain = [{
@@ -60,7 +56,7 @@ router.post('/upload', protect, upload.single('document'), async (req, res) => {
       description:  description || '',
       authorId:     req.user._id,
       fileName:     req.file.originalname,
-      filePath:     req.file.path,
+      fileId,
       fileSize:     req.file.size,
       originalHash: fileHash,
       currentHash:  fileHash,
@@ -121,7 +117,7 @@ router.post('/upload', protect, upload.single('document'), async (req, res) => {
       message: 'Document uploaded, hashed, and added to blockchain',
     });
   } catch (err) {
-    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    if (fileId) await deleteFile(fileId).catch(() => {});
     res.status(500).json({ error: err.message });
   }
 });
@@ -236,14 +232,12 @@ router.get('/:id/view', protect, async (req, res) => {
     const doc = await Document.findById(req.params.id).lean();
     if (!doc || doc.isDeleted) return res.status(404).json({ error: 'Document not found' });
 
-    if (!fs.existsSync(doc.filePath)) {
-      return res.status(404).json({ error: 'File not found on server' });
-    }
+    if (!doc.fileId) return res.status(404).json({ error: 'File not found on server' });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${doc.fileName}"`);
     res.setHeader('Cache-Control', 'private, max-age=300');
-    fs.createReadStream(doc.filePath).pipe(res);
+    streamFile(doc.fileId, res);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -257,9 +251,7 @@ router.get('/:id/download', protect, async (req, res) => {
     const doc = await Document.findById(req.params.id).lean();
     if (!doc || doc.isDeleted) return res.status(404).json({ error: 'Document not found' });
 
-    if (!fs.existsSync(doc.filePath)) {
-      return res.status(404).json({ error: 'File not found on server' });
-    }
+    if (!doc.fileId) return res.status(404).json({ error: 'File not found on server' });
 
     const requests = await SignatureRequest.find({ docId: doc._id })
       .populate('signerId', 'name email')
@@ -268,7 +260,7 @@ router.get('/:id/download', protect, async (req, res) => {
     const signedRequests = requests.filter(r => r.status === 'signed');
 
     // Read and modify PDF
-    const pdfBytes = fs.readFileSync(doc.filePath);
+    const pdfBytes = await readFile(doc.fileId);
     const pdfDoc = await PDFDocument.load(pdfBytes);
     const pages = pdfDoc.getPages();
 

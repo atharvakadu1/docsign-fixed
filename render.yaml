@@ -18,12 +18,13 @@ services:
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: WEBAUTHN_RP_ID
-        sync: false          # set to your Render domain e.g. docsign-api.onrender.com
+        sync: false          # set to your VERCEL host (no https), e.g. docsign.vercel.app
+                             # WebAuthn runs in the browser on the frontend origin
       - key: WEBAUTHN_RP_NAME
         value: DocSign Platform
       - key: WEBAUTHN_ORIGIN
         sync: false          # set to your Vercel URL e.g. https://docsign.vercel.app
       - key: CLIENT_URL
-        sync: false          # same as WEBAUTHN_ORIGIN
+        sync: false          # your Vercel URL, e.g. https://docsign.vercel.app
     healthCheckPath: /api/health
     autoDeploy: true

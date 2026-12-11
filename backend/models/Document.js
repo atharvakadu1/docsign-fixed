@@ -16,7 +16,7 @@ const documentSchema = new mongoose.Schema({
 
   // File metadata
   fileName:    { type: String, required: true },
-  filePath:    { type: String, required: true },
+  fileId:      { type: mongoose.Schema.Types.ObjectId }, // GridFS id of the stored PDF
   fileSize:    { type: Number },
   mimeType:    { type: String, default: 'application/pdf' },
 

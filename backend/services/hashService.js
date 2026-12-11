@@ -48,9 +48,11 @@ function extendChain(previousHash, signerEmail) {
 }
 
 // ── Verify a file's hash matches stored value ──────────────
-async function verifyFileIntegrity(filePath, storedHash) {
+async function verifyFileIntegrity(fileOrBuffer, storedHash) {
   try {
-    const currentHash = await hashFile(filePath);
+    const currentHash = Buffer.isBuffer(fileOrBuffer)
+      ? hashBuffer(fileOrBuffer)
+      : await hashFile(fileOrBuffer);
     return {
       verified: currentHash === storedHash,
       currentHash,

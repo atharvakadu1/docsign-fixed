@@ -69,7 +69,7 @@ Add your database name:
    JWT_EXPIRES_IN  = 7d
    NODE_ENV        = production
    CLIENT_URL      = https://YOUR-APP.vercel.app  (fill after Vercel deploy)
-   WEBAUTHN_RP_ID  = YOUR-API.onrender.com
+   WEBAUTHN_RP_ID  = YOUR-APP.vercel.app   (the frontend host, NO https://)
    WEBAUTHN_RP_NAME = DocSign Platform
    WEBAUTHN_ORIGIN = https://YOUR-APP.vercel.app
 
@@ -82,7 +82,7 @@ Add your database name:
 
 1. Go to https://vercel.com → New Project → Import from GitHub
 2. Set:
-   - Root Directory: frontend
+   - Root Directory: frontend   (frontend/vercel.json holds the SPA rewrite)
    - Framework Preset: Create React App
 3. Add environment variable:
    REACT_APP_API_URL = https://docsign-api.onrender.com/api
@@ -92,6 +92,9 @@ Add your database name:
    CLIENT_URL      = https://docsign.vercel.app
    WEBAUTHN_ORIGIN = https://docsign.vercel.app
    Then click "Manual Deploy" to restart.
+   (WEBAUTHN_RP_ID must stay = the Vercel host, e.g. docsign.vercel.app.
+    Passkeys are created in the browser on the Vercel page, so the RP ID
+    must match that page, not the Render API.)
 
 
 ## ═══════════════════════════════════════════

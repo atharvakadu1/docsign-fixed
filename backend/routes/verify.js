@@ -8,6 +8,7 @@ const AuditLog        = require('../models/AuditLog');
 const { verifyFileIntegrity, verifyHashChain } = require('../services/hashService');
 const { verifyDocumentChain }                  = require('../services/blockchainService');
 const { getClientInfo }                        = require('../middleware/auth');
+const { readFile }                             = require('../services/fileStore');
 
 // ── GET /:docId — public verification endpoint ────────────
 router.get('/:docId', async (req, res) => {
@@ -23,7 +24,9 @@ router.get('/:docId', async (req, res) => {
     }
 
     // 1. File integrity check (SHA-256)
-    const integrityResult = await verifyFileIntegrity(doc.filePath, doc.originalHash);
+    const integrityResult = doc.fileId
+      ? await verifyFileIntegrity(await readFile(doc.fileId), doc.originalHash)
+      : { verified: false, currentHash: null, storedHash: doc.originalHash, algorithm: 'SHA-256', message: 'File missing from storage' };
 
     // 2. Hash chain verification
     const chainResult = verifyHashChain(doc.hashChain);
