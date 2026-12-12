@@ -10,6 +10,7 @@ import Dashboard     from './pages/Dashboard';
 import MyDocs        from './pages/MyDocs';
 import DocDetail     from './pages/DocDetail';
 import Pending       from './pages/Pending';
+import SignedDocs    from './pages/SignedDocs';
 import Blockchain    from './pages/Blockchain';
 import BiometricSetup from './pages/BiometricSetup';
 import Security      from './pages/Security';
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/my-docs"    element={<PrivateRoute><MyDocs /></PrivateRoute>} />
           <Route path="/doc/:id"    element={<PrivateRoute><DocDetail /></PrivateRoute>} />
           <Route path="/pending"    element={<PrivateRoute><Pending /></PrivateRoute>} />
+          <Route path="/signed"     element={<PrivateRoute><SignedDocs /></PrivateRoute>} />
           <Route path="/blockchain" element={<PrivateRoute><Blockchain /></PrivateRoute>} />
           <Route path="/biometric"  element={<PrivateRoute><BiometricSetup /></PrivateRoute>} />
           <Route path="/security"   element={<PrivateRoute><Security /></PrivateRoute>} />

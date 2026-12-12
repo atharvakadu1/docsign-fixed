@@ -59,6 +59,7 @@ export const docAPI = {
 export const sigAPI = {
   sign:   (reqId, d) => api.post(`/signatures/${reqId}/sign`, d),
   reject: (reqId, d) => api.post(`/signatures/${reqId}/reject`, d),
+  signed: ()         => api.get('/signatures/signed'),
 };
 
 // ── Verify (public) ───────────────────────────────────────

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-  LayoutDashboard, FileText, PenLine, Shield, Cpu,
+  LayoutDashboard, FileText, PenLine, Shield, Cpu, CheckCircle,
   LogOut, Menu, X, Fingerprint, ChevronRight, Bell, User2
 } from 'lucide-react';
 import { Avatar } from '../ui';
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/my-docs',    icon: FileText,         label: 'My Documents' },
   { to: '/pending',    icon: PenLine,          label: 'Sign Requests' },
+  { to: '/signed',     icon: CheckCircle,      label: 'Signed Documents' },
   { to: '/blockchain', icon: Cpu,              label: 'Blockchain' },
   { to: '/biometric',  icon: Fingerprint,      label: 'Biometric Setup' },
   { to: '/security',   icon: Shield,           label: 'Security' },

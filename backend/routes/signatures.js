@@ -10,6 +10,27 @@ const { protect, getClientInfo } = require('../middleware/auth');
 const { extendChain }            = require('../services/hashService');
 const { addBlock }               = require('../services/blockchainService');
 
+// ── GET /signed — documents I have signed ────────────────
+router.get('/signed', protect, async (req, res) => {
+  try {
+    const requests = await SignatureRequest.find({
+      signerId: req.user._id,
+      status:   'signed',
+    })
+      .populate({
+        path:     'docId',
+        populate: { path: 'authorId', select: 'name email' },
+      })
+      .sort({ signedAt: -1 })
+      .lean();
+
+    // Drop requests whose document was deleted
+    res.json(requests.filter((r) => r.docId && !r.docId.isDeleted));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── POST /:requestId/sign ─────────────────────────────────
 router.post('/:requestId/sign', protect, async (req, res) => {
   try {
